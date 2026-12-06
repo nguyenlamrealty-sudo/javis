@@ -73,6 +73,7 @@ h2{font-size:20px;font-weight:700;margin:22px 0 10px}
 .ac .u{font-size:11px;font-weight:700;color:#777;letter-spacing:.5px;padding:4px 6px;border-radius:8px;background:#f2f2f6}
 .ac.undone{opacity:.4;text-decoration:line-through}
 .cbox{background:#f7f8fb;border-radius:14px;padding:10px 12px;margin-top:8px}
+#micb{display:block;width:100%;margin-top:10px;padding:14px;border-radius:26px;background:#fff;border:1.5px solid #cfdcf6;color:var(--blue);font-weight:700;font-size:16px}#micb.on{background:#e5484d;border-color:#e5484d;color:#fff;animation:pulse 1s infinite}
 #cmdbar{display:flex;gap:8px;align-items:flex-end;margin-top:10px}
 #cmd{flex:1;border:1px solid #e3e3ea;background:#fff;border-radius:22px;padding:12px 14px;font-size:16px;resize:none;max-height:120px}
 .circ{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:20px;flex:none}
@@ -112,7 +113,7 @@ h2{font-size:20px;font-weight:700;margin:22px 0 10px}
 </head>
 <body>
 <div id="app"></div>
-<button id="fab" onclick="openCmd();toggleMic()">🎙️</button>
+<button id="fab" onclick="openCmd()" style="font-size:34px;font-weight:300;line-height:1">＋</button>
 <nav id="tabs"></nav>
 <div id="mask" onclick="closeSheet()"></div>
 <div id="sheet"></div>
@@ -137,16 +138,17 @@ const avatar=(p,cls='')=>`<div class="av ${cls}" style="background:${colorOf(p.n
 const daysTo=s=>Math.round((pd(s)-pd(today()))/864e5);
 
 // ===== state =====
-const CATS=['Ăn uống','Đi lại','Mua sắm','Hóa đơn','Giải trí','Sức khỏe','Gia đình','Giáo dục','Công việc'];
-const CATICON={'Ăn uống':'🍜','Đi lại':'🛵','Mua sắm':'🛍️','Hóa đơn':'🧾','Giải trí':'🎬','Sức khỏe':'💊','Gia đình':'👨‍👩‍👧','Giáo dục':'📚','Công việc':'💼','Thu nhập':'💰','Vay mượn':'🤝'};
-const CATCOL={'Ăn uống':'#2f6fdc','Đi lại':'#ec6a34','Mua sắm':'#c9489b','Hóa đơn':'#8a6d3b','Giải trí':'#7b4dff','Sức khỏe':'#2f8f4e','Gia đình':'#e0a21b','Giáo dục':'#178a9b','Công việc':'#555'};
+const CATS=['Ăn','Uống','Đi lại','Mua sắm','Hóa đơn','Giải trí','Sức khỏe','Gia đình','Giáo dục','Công việc'];
+const CATICON={'Ăn':'🍜','Uống':'☕','Ăn uống':'🍜','Đi lại':'🛵','Mua sắm':'🛍️','Hóa đơn':'🧾','Giải trí':'🎬','Sức khỏe':'💊','Gia đình':'👨‍👩‍👧','Giáo dục':'📚','Công việc':'💼','Thu nhập':'💰','Vay mượn':'🤝'};
+const CATCOL={'Ăn':'#2f6fdc','Uống':'#8d5a3b','Ăn uống':'#2f6fdc','Đi lại':'#ec6a34','Mua sắm':'#c9489b','Hóa đơn':'#8a6d3b','Giải trí':'#7b4dff','Sức khỏe':'#2f8f4e','Gia đình':'#e0a21b','Giáo dục':'#178a9b','Công việc':'#555'};
 const catIcon=c=>CATICON[c]||'🏷️',catCol=c=>CATCOL[c]||colorOf(c+'x');
 const cap=s=>(s=String(s||'').trim())?s[0].toUpperCase()+s.slice(1):'';
-const mkTags=n=>{const s=String(n||'').toLowerCase().trim().replace(/\s+/g,'-');return s?[s]:[]};
+const tagKey=n=>String(n||'').toLowerCase().normalize('NFC').replace(/^[^:]*:\s*/,m=>m.length<30?'':m).replace(/cà phê|caphe|coffee|cofe|(^|\s)cf(?=\s|$)/g,' cafe ').replace(/\d+([.,]\d+)*\s*(k|đ|nghìn|ngàn|triệu|tr)?(?=\s|$)/g,' ').replace(/[^\p{L}\p{N}\s]/gu,' ').trim().replace(/\s+/g,'-');
+const mkTags=n=>{const k=tagKey(n);return k?[k]:[]};
 const nowT=()=>new Date().toTimeString().slice(0,5);
-const CATKW={'Ăn uống':'cà phê|cafe|cf|ăn|trưa|sáng|tối|cơm|phở|bún|trà|nước|chợ|siêu thị|bia|nhậu|bánh|vịt|xôi|mì|hủ tiếu|lẩu|gà|ốc|chè|sữa','Đi lại':'grab|xăng|taxi|be |gojek|xe|gửi xe|vé|kích bình|vá|sửa xe|rửa xe|thay nhớt','Mua sắm':'mua|quần|áo|giày|shopee|lazada|tiki','Hóa đơn':'điện|nước|internet|wifi|tiền nhà|thuê nhà|điện thoại|net','Giải trí':'phim|netflix|spotify|game|du lịch|karaoke','Sức khỏe':'thuốc|khám|bệnh viện|gym|spa','Gia đình':'bố|mẹ|con|vợ|chồng|biếu','Giáo dục':'sách|học|khóa'};
-const guessCat=t=>{t=' '+t.toLowerCase()+' ';for(const c in CATKW)if(new RegExp(CATKW[c]).test(t))return c;return ''};
-const catOf=(c,n)=>(c&&c!=='Khác')?c:(guessCat(n||'')||cap(n)||'Chưa rõ');
+const CATKW={'Hóa đơn':'tiền điện|tiền nước|điện nước|internet|wifi|tiền nhà|thuê nhà|cước điện thoại|tiền mạng|net|truyền hình','Uống':'cà phê|cafe|caphe|cf|coffee|cofe|trà|trà sữa|trà đá|nước|nước ngọt|nước mía|nước suối|sinh tố|bia|rượu|sữa|uống|nhậu|highlands|starbucks|phúc long|cộng|katinat','Ăn':'ăn|cơm|phở|bún|bánh|bánh mì|chợ|đi chợ|siêu thị|vịt|vịt lộn|xôi|mì|hủ tiếu|lẩu|gà|ốc|chè|cháo|bữa|trưa|sáng|tối|nướng|kfc|lotteria|pizza|bò|hải sản|trái cây|hoa quả|đồ ăn|thức ăn','Đi lại':'grab|xăng|đổ xăng|taxi|be|gojek|xe|gửi xe|vé|kích bình|vá|vá xe|sửa xe|rửa xe|thay nhớt|cầu đường','Giải trí':'phim|netflix|spotify|game|du lịch|karaoke','Sức khỏe':'thuốc|khám|bệnh viện|gym|spa|nha khoa','Gia đình':'bố|mẹ|con|vợ|chồng|biếu','Giáo dục':'sách|học|khóa học|học phí','Mua sắm':'mua|quần|áo|giày|shopee|lazada|tiki|tiktok'};
+const guessCat=t=>{t=' '+t.toLowerCase()+' ';for(const c in CATKW)if(new RegExp('(^|[\\s,.])('+CATKW[c]+')(?=[\\s,.]|$)').test(t))return c;return ''};
+const catOf=(c,n)=>c==='Ăn uống'?(['Ăn','Uống'].includes(guessCat(n||''))?guessCat(n):'Ăn'):(c&&c!=='Khác')?c:(guessCat(n||'')||cap(n)||'Chưa rõ');
 const SECTIONS=['Ngày quan trọng','Số đo & size','Món thích','Ăn uống','Sức khỏe','Giấy tờ','Khác'];
 const PTYPES=['Gia đình','Yêu thương','Bạn bè','Công việc','Khác'];
 function seed(){return{v:1,upd:0,tab:'home',tx:[],rem:[],notes:[],subs:[],receipts:[],
@@ -177,12 +179,13 @@ let micBase='';
 (async()=>{try{if(window.claude&&claude.use){DICT=await claude.use('dictation');if(DICT){
  DICT.onPartial(({text})=>{if(micMute)return;const c=$('#cmd');if(c)c.value=(micBase+' '+text).trim()});
  DICT.onFinal(({text})=>{if(micMute)return;micBase=(micBase+' '+text).trim();const c=$('#cmd');if(c)c.value=micBase});
- DICT.onState(({state,reason})=>{const was=listening;listening=state==='listening';const b=$('#micb');if(b)b.className='circ '+(listening?'rec':'w');if(listening)micMsg('🔴 Đang nghe… nói xong bấm ➤ để gửi.')})}}}catch(e){DICT=null}})();
+ DICT.onState(({state,reason})=>{const was=listening;listening=state==='listening';micUI(listening);if(listening)micMsg('🔴 Đang ghi âm… nói xong bấm nút đỏ để dừng, kiểm tra chữ rồi bấm ➤ để gửi.')})}}}catch(e){DICT=null}})();
 (async()=>{try{if(window.claude&&claude.use)SAMPLE=await claude.use('sample')}catch(e){}})();
 const OLD_TX=[{"id": "tmwhkf9ns59ku", "type": "chi", "amt": 16000, "cat": "Ăn uống", "note": "Cafe", "date": "2026-11-15", "time": "15:21", "tags": ["cafe"]}, {"id": "tmwhly2j9xldw", "type": "chi", "amt": 38000, "cat": "Ăn uống", "note": "Cơm cuộn", "date": "2026-11-15", "time": "16:03", "tags": ["cơm"]}, {"id": "tmwhp9qt5ifto", "type": "chi", "amt": 90000, "cat": "Khác", "note": "Cắt tóc", "date": "2026-11-15", "time": "17:36", "tags": []}, {"id": "tmwilwxkgycox", "type": "chi", "amt": 17000, "cat": "Ăn uống", "note": "Cà phê", "date": "2026-11-16", "time": "08:50", "tags": ["cà-phê"]}, {"id": "tmwityudha211", "type": "chi", "amt": 40000, "cat": "Ăn uống", "note": "Cơm trưa", "date": "2026-11-16", "time": "12:36", "tags": ["cơm", "bữa-trưa"]}, {"id": "tmwj5k9qte5cv", "type": "chi", "amt": 32000, "cat": "Khác", "note": "Vịt lộn", "date": "2026-11-16", "time": "18:00", "tags": []}, {"id": "tmwj5o4vgnh5h", "type": "chi", "amt": 80000, "cat": "Đi lại", "note": "Đổ xăng", "date": "2026-11-16", "time": "18:03", "tags": ["đổ-xăng"]}, {"id": "tmwk212vwrul3", "type": "chi", "amt": 250000, "cat": "Khác", "note": "Kích bình", "date": "2026-11-17", "time": "09:09", "tags": []}, {"id": "tmwk21a7n690g", "type": "chi", "amt": 16000, "cat": "Ăn uống", "note": "Cafe", "date": "2026-11-17", "time": "09:09", "tags": ["cafe"]}, {"id": "tmwk2fjxlqvsn", "type": "chi", "amt": 500000, "cat": "Đi lại", "note": "Đổ xăng", "date": "2026-11-17", "time": "09:20", "tags": ["đổ-xăng"]}, {"id": "tmwk7fuml470y", "type": "chi", "amt": 6000, "cat": "Khác", "note": "Photo giấy tờ", "date": "2026-11-17", "time": "11:41", "tags": []}, {"id": "tmwk8m1b2289c", "type": "chi", "amt": 40000, "cat": "Ăn uống", "note": "Ăn trưa bún bò", "date": "2026-11-17", "time": "12:13", "tags": ["ăn-trưa", "bữa-trưa"]}, {"id": "tmwk8unzvwwj9", "type": "chi", "amt": 35000, "cat": "Ăn uống", "note": "Cafe trưa", "date": "2026-11-17", "time": "12:20", "tags": ["cafe", "bữa-trưa"]}];
 function importTx(list){let n=0;(list||[]).forEach(t=>{const id=t.id||uid();if(S.tx.some(x=>x.id===id))return;const amt=+(t.amt??t.amount)||0;if(!amt)return;S.tx.push({id,type:['chi','thu','chovay','divay'].includes(t.type)?t.type:'chi',amt,cat:t.cat||'Khác',note:t.note||t.raw||'',date:(t.date||today()).slice(0,10),time:t.time||'',tags:t.tags||mkTags(t.note),created:t.created||0});n++});return n}
 function migrate2(){if(S.imp2)return;S.tx.forEach(t=>{const o=OLD_TX.find(x=>x.id===t.id);if(o){t.time=t.time||o.time;t.tags=t.tags||o.tags}if(t.type==='chi')t.cat=catOf(t.cat,t.note);if(!t.tags)t.tags=mkTags(t.note)});S.imp2=1;save()}
-function migrate4(){if(S.imp4)return;S.habits.forEach(h=>{if(h.kind==='count'&&/^đọc\s*20\s*trang/i.test(h.name)){h.kind='check';h.target=1;h.unit='';h.name='Đọc sách trước khi ngủ';h.dayGoal=h.dayGoal||30;Object.keys(h.log).forEach(d=>{h.log[d]=h.log[d]>0?1:0})}});S.imp4=1}
+function migrate5(){if(S.imp5)return;S.tx.forEach(t=>{if(t.type==='chi'&&t.cat==='Ăn uống')t.cat=catOf('Ăn uống',t.note);t.tags=mkTags(t.note)});S.imp5=1}
+function migrate4(){migrate5();if(S.imp4)return;S.habits.forEach(h=>{if(h.kind==='count'&&/^đọc\s*20\s*trang/i.test(h.name)){h.kind='check';h.target=1;h.unit='';h.name='Đọc sách trước khi ngủ';h.dayGoal=h.dayGoal||30;Object.keys(h.log).forEach(d=>{h.log[d]=h.log[d]>0?1:0})}});S.imp4=1}
 function migrate3(){migrate4();if(S.imp3)return;S.tx.forEach(t=>{if(t.note&&/(^|\s)(ca|ka)(?=\s|$)/i.test(t.note)){t.note=cap(t.note.replace(/(^|\s)(ca|ka)(?=\s|$)/gi,' ').replace(/\s{2,}/g,' ').trim());t.tags=mkTags(t.note)}});S.imp3=1}
 function migrate(){migrate3();if(!S.imp1){importTx(OLD_TX);S.imp1=1}try{const j=JSON.parse(localStorage.getItem('so-chi-tieu.v1')||'null');if(j&&j.tx)importTx(j.tx)}catch(e){}migrate2();save();render()}
 
@@ -272,32 +275,34 @@ const MODES={habit:{t:'🌱 Thêm thói quen',h:'Ví dụ: “uống 8 ly nướ
 function openCmd(prefill='',mode=null){CMD_MODE=mode;const M=MODES[mode];
  openSheet(`<div class="sh-h"><h3>${M?M.t:'✦ Javis AI'}</h3><button class="chip" onclick="${M?M.f:'manualMenu()'}">✍️ Nhập tay</button><button class="x" onclick="closeSheet()">✕</button></div>
  <div id="log"></div>
- <div class="small" id="hint" style="margin:6px 4px 0">${M?M.h:'Nói hoặc gõ một câu. Ví dụ: “cà phê 45k, grab 120k” · “nhắc tôi gọi mẹ 8 giờ tối chủ nhật” · “ghi chú: …”'}</div>
+ <div class="small" id="hint" style="margin:6px 4px 0">${M?M.h:'Bấm <b>🎙 Ghi âm</b> rồi nói, hoặc gõ vào ô bên dưới. Ví dụ: “cà phê 45k, grab 120k” · “nhắc tôi gọi mẹ 8 giờ tối chủ nhật” · “ghi chú: …”'}</div>
+ <button id="micb" onclick="toggleMic()">🎙 Bấm để ghi âm</button>
  <div id="cmdbar"><button class="circ w" title="Xóa" onclick="$('#cmd').value='';$('#cmd').focus()">🗑</button>
- <textarea id="cmd" rows="1" placeholder="Nói hoặc nhập yêu cầu…">${esc(prefill)}</textarea>
- <span id="micb" hidden></span><button class="circ b" onclick="sendCmd()">➤</button></div>`);
+ <textarea id="cmd" rows="1" placeholder="Hoặc nhập tay tại đây…">${esc(prefill)}</textarea>
+ <button class="circ b" onclick="sendCmd()">➤</button></div>`);
  renderLog();const c=$('#cmd');c.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendCmd()}});
  c.addEventListener('input',()=>{c.style.height='auto';c.style.height=c.scrollHeight+'px'})}
 let REC=null;
+function micUI(on){const b=$('#micb');if(!b)return;b.classList.toggle('on',!!on);b.innerHTML=on?'⏹ Đang ghi âm… bấm để dừng':'🎙 Bấm để ghi âm'}
 function micMsg(m){const h=$('#hint');if(h)h.innerHTML=m}
 function webSpeech(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return false;const c=$('#cmd');
  try{REC=new SR();REC.lang='vi-VN';REC.interimResults=true;REC.continuous=false;micBase=c.value.trim();
-  REC.onstart=()=>{listening=true;$('#micb').className='circ rec';micMsg('🔴 Đang nghe… nói xong bấm ➤ để gửi.')};
+  REC.onstart=()=>{listening=true;micUI(1);micMsg('🔴 Đang ghi âm… nói xong bấm nút đỏ để dừng, kiểm tra chữ rồi bấm ➤ để gửi.')};
   REC.onresult=e=>{if(micMute)return;let fin='',int='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript;else int+=r[0].transcript}if(fin)micBase=(micBase+' '+fin).trim();c.value=(micBase+' '+int).trim()};
-  REC.onend=()=>{const was=listening;listening=false;const b=$('#micb');if(b)b.className='circ w';};
-  REC.onerror=e=>{listening=false;const b=$('#micb');if(b)b.className='circ w';
+  REC.onend=()=>{const was=listening;listening=false;micUI(0);};
+  REC.onerror=e=>{listening=false;micUI(0);
    if(e.error==='not-allowed'||e.error==='service-not-allowed')kbHint('web:'+e.error);else if(e.error==='no-speech')micMsg('Chưa nghe thấy giọng nói, bấm 🎙 thử lại nhé.');else if(e.error!=='aborted')micMsg('Không nhận được giọng nói, bấm 🎙 thử lại.')};
   REC.start();return true}catch(err){return false}}
 let manualStop=false;
 let micMute=false;
 function toggleMic(){const c=$('#cmd');if(!c)return;
  if(listening){manualStop=true;if(DICT)DICT.stop().catch(()=>{});if(REC)try{REC.stop()}catch(e){};return}
- micBase=c.value.trim();manualStop=false;micMute=false;$('#micb').className='circ rec';micMsg('⏳ Đang bật micro…');
+ micBase=c.value.trim();manualStop=false;micMute=false;micUI(1);micMsg('⏳ Đang bật micro…');
  clearTimeout(window.__mt);const t=window.__mt=setTimeout(()=>{if(!listening)micMsg('⏳ Micro chưa phản hồi. Nếu iPhone hỏi quyền micro, hãy bấm <b>Cho phép</b>. ('+(DICT?'claude-mic':'no-claude-mic')+')')},4000);
  if(DICT){DICT.start().catch(e=>{clearTimeout(t);if(!webSpeech())kbHint('claude:'+(e&&(e.code||e.message)))});return}
  if(!webSpeech()){clearTimeout(t);kbHint(window.claude?'no-dictation':'no-claude')}}
 function micDiag(){let top='?';try{top=window.top===window?'top':'frame'}catch(e){top='frame-x'}const v=(navigator.userAgent.match(/OS (\d+)_(\d+)/)||[]).slice(1).join('.');return top+' · iOS '+(v||'?')+' · SR:'+(window.webkitSpeechRecognition?'y':'n')+' · md:'+(navigator.mediaDevices?'y':'n')+' · '+location.host.slice(0,24)}
-function kbHint(code){clearTimeout(window.__mt);const b0=$('#micb');if(b0)b0.className='circ w';
+function kbHint(code){clearTimeout(window.__mt);micUI(0);
  $('#hint').innerHTML=`<div class="cbox" style="background:#fff4d6;color:#5a4300;font-size:14px;line-height:1.5">🎙 <b>Chưa bật được micro.</b><br>Vào <b>Cài đặt → Safari → Micrô</b> chọn <b>Cho phép</b>, rồi thử lại. Tạm thời có thể gõ vào ô bên dưới rồi bấm ➤.<span class="small">Mã lỗi: ${esc(code||'')} · ${esc(micDiag())}</span></div>`}
 function renderLog(){const l=$('#log');if(!l)return;l.innerHTML=CHAT.length?CHAT.map((m,i)=>m.u?`<div class="ub">${esc(m.u)}</div>`:`<div class="ab">${m.html(i)}</div>`).join(''):'<div class="empty">Javis sẵn sàng. Nói một câu, Javis lo phần còn lại.</div>';l.scrollTop=l.scrollHeight}
 let SENDING=false;
@@ -479,7 +484,7 @@ function manualMenu(){openSheet(`<div class="sh-h"><h3>Nhập tay</h3><button cl
  ${[['💸','Khoản chi / thu','fTx()'],['🔔','Nhắc nhở','fRem()'],['📝','Ghi chú','fNote()'],['🌱','Thói quen','fHabit()'],['🔁','Gói đăng ký','fSub()'],['👤','Người thân','fPerson()']].map(x=>`<button class="card" style="text-align:left" onclick="${x[2]}"><div style="font-size:26px">${x[0]}</div><b>${x[1]}</b></button>`).join('')}</div>
  <button class="btn ghost wide mt" onclick="openCmd()">← Quay lại Javis AI</button>`)}
 function fTx(t){const e=t||{};openForm(t?'Sửa khoản':'Thêm khoản',[{k:'type',label:'Loại',type:'select',options:['Chi','Thu','Cho vay','Đi vay'],value:{chi:'Chi',thu:'Thu',chovay:'Cho vay',divay:'Đi vay'}[e.type]||'Chi'},{k:'amt',label:'Số tiền (vd 45k, 2tr)',type:'money',value:e.amt||''},{k:'note',label:'Nội dung',value:e.note||''},{k:'cat',label:'Danh mục (chọn hoặc gõ tên mới)',list:CATS.concat(['Thu nhập','Vay mượn'],[...new Set(S.tx.map(x=>x.cat))]),value:e.cat||'',ph:'Để trống: tự đặt theo nội dung'},{k:'date',label:'Ngày',type:'date',value:e.date||today()}],
- v=>{if(!v.amt)return false;const ty={Chi:'chi',Thu:'thu','Cho vay':'chovay','Đi vay':'divay'}[v.type];const o={id:e.id||uid(),type:ty,amt:v.amt,note:cap(v.note),cat:ty==='chi'?catOf(v.cat,v.note):(v.cat||(ty==='thu'?'Thu nhập':'Vay mượn')),date:v.date,time:e.time||nowT(),tags:e.tags||mkTags(v.note),created:e.created||Date.now()};
+ v=>{if(!v.amt)return false;const ty={Chi:'chi',Thu:'thu','Cho vay':'chovay','Đi vay':'divay'}[v.type];const o={id:e.id||uid(),type:ty,amt:v.amt,note:cap(v.note),cat:ty==='chi'?catOf(v.cat,v.note):(v.cat||(ty==='thu'?'Thu nhập':'Vay mượn')),date:v.date,time:e.time||nowT(),tags:mkTags(v.note),created:e.created||Date.now()};
   if(t)Object.assign(t,o);else{S.tx.push(o);toast('Đã thêm '+money(o.amt),()=>{S.tx=S.tx.filter(x=>x.id!==o.id)})}},t?`<button class="btn ghost" onclick="delTx('${e.id}')">Xóa</button>`:'')}
 function delTx(id){const i=S.tx.findIndex(x=>x.id===id),o=S.tx[i];S.tx.splice(i,1);closeSheet();save();render();toast('Đã xóa',()=>S.tx.splice(i,0,o))}
 function fRem(r){const e=r||{};openForm(r?'Sửa nhắc nhở':'Nhắc nhở mới',[{k:'title',label:'Nội dung',value:e.title||''},{k:'at',label:'Thời gian',type:'datetime-local',value:e.at||parseWhen('')},{k:'repeat',label:'Lặp lại',type:'select',options:['Không','Hằng ngày','Hằng tuần','Hằng tháng','Hằng năm'],value:e.repeat||'Không'}],
@@ -525,7 +530,7 @@ home(){const H=S.home,d=today();const todayEv=eventsOn(d);const up=[];for(let i=
  const done=S.habits.filter(h=>hDone(h,d)).length,m=period('month',0),s=sumTx(m.a,m.b);
  let o=(S.tx.length>13||S.notes.length||S.rem.length)&&(!S.lastBackup||daysTo(S.lastBackup)<-7)?`<div class="card row" style="background:#fff4d6;margin-bottom:10px" onclick="homeGrid()"><span style="font-size:22px">💾</span><div class="sp small" style="color:#5a4300"><b>${S.lastBackup?'Đã hơn 7 ngày chưa sao lưu':'Chưa sao lưu dữ liệu'}</b><br>Bấm để sao lưu, tránh mất dữ liệu khi xóa app.</div></div>`:'';o+=hdr(`<span style="font-size:30px">💧</span> Trang chủ`,`<button class="iconbtn" onclick="homeGrid()">▦</button>`);
  if(H.ai)o+=`<div class="card"><div class="row"><div class="sp"><b style="font-size:19px">Javis AI</b>
-  <button class="pill" onclick="openCmd();toggleMic()"><i>💬</i>Trò chuyện với AI</button><button class="pill" onclick="openCmd();toggleMic()"><i>🎙</i>Ra lệnh nhanh bằng giọng nói</button><button class="pill" onclick="manualMenu()"><i>✍️</i>Nhập tay</button></div><div class="orb">✦</div></div></div>`;
+  <button class="pill" onclick="openCmd()"><i>💬</i>Trò chuyện với AI</button><button class="pill" onclick="openCmd()"><i>🎙</i>Ghi âm / nhập lệnh</button><button class="pill" onclick="manualMenu()"><i>✍️</i>Nhập tay</button></div><div class="orb">✦</div></div></div>`;
  o+='<div class="grid2 mt">';
  if(H.rem)o+=`<div class="card" onclick="UI.screen={n:'rems'};render()"><div class="row"><b class="sp">🔔 Nhắc nhở</b><span class="badge">${up.length}</span></div>${up.slice(0,3).map(e=>`<div class="mt" style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span class="tag">${e.d===d?(e.time==='Cả ngày'?'Cả ngày':e.time):e.d.slice(8)+'/'+e.d.slice(5,7)}</span> ${esc(e.t)}</div>`).join('')||'<div class="small mt">Không có gì trong 7 ngày tới</div>'}</div>`;
  if(H.hab)o+=`<div class="card" onclick="go('habits')"><div class="row"><b class="sp">🌱 Thói quen</b><span style="font-size:26px">${plant(done*10)}</span></div><div class="big mt">${done}/${S.habits.length}</div><div class="small">hoàn thành hôm nay</div><div class="bar mt"><div style="width:${S.habits.length?done/S.habits.length*100:0}%"></div></div></div>`;
@@ -538,7 +543,7 @@ home(){const H=S.home,d=today();const todayEv=eventsOn(d);const up=[];for(let i=
  if(H.notes)o+=`<div class="row"><h2 class="sp">📝 Ghi chú</h2><button class="tag" onclick="fNote()">+ Thêm</button></div><div class="card list">${S.notes.slice(0,5).map(noteRow).join('')||'<div class="empty">Chưa có ghi chú</div>'}${S.notes.length?'<div class="swhint">← Vuốt sang trái để xóa</div>':''}${S.notes.length>5?`<button class="tag" onclick="UI.screen={n:'notes'};render()">Xem tất cả (${S.notes.length})</button>`:''}</div>`;
  return o},
 habits(){const d=UI.hDay,done=S.habits.filter(h=>hDone(h,d)).length,pts=S.habits.reduce((a,h)=>a+streak(h),0),n=S.habits.length||1;
- let o=hdr('Thói quen',`<div class="iconbar"><button onclick="openCmd('','habit');toggleMic()">＋</button><button style="color:var(--blue);font-weight:700;width:auto;padding:0 10px">🌱 ${pts}</button></div>`);
+ let o=hdr('Thói quen',`<div class="iconbar"><button onclick="openCmd('','habit')">＋</button><button style="color:var(--blue);font-weight:700;width:auto;padding:0 10px">🌱 ${pts}</button></div>`);
  o+=`<div class="card"><div class="row"><button onclick="UI.hDay=addD(UI.hDay,-1);render()">‹</button><span class="sub">${DOW[pd(d).getDay()]==='CN'?'Chủ Nhật':'Thứ '+(pd(d).getDay()+1)}, ${d.slice(8)}/${d.slice(5,7)}</span><button onclick="${d<today()?"UI.hDay=addD(UI.hDay,1);render()":''}">›</button><span class="sp"></span><span style="font-size:44px">${plant(Math.round(done/n*30))}</span></div>
   <div><span class="big">${done}/${S.habits.length}</span> <span class="sub">hoàn thành</span></div><div class="bar mt"><div style="width:${done/n*100}%"></div></div></div>
   <div class="seg mt"><button class="${UI.habTab==='goal'?'on':''}" onclick="UI.habTab='goal';render()">Mục tiêu</button><button class="${UI.habTab==='track'?'on':''}" onclick="UI.habTab='track';render()">Theo dõi</button></div>`;
@@ -555,7 +560,7 @@ fin(){const p=period(UI.finP,UI.finOff),s=sumTx(p.a,p.b),cats=Object.entries(s.c
  <div class="card mt"><div class="sub">Tổng tiền</div><div class="big">${money(balance())}</div><div class="small">Số dư hiện có (gồm số dư ban đầu)</div>
  <div class="grid2 mt" style="border-top:1px solid var(--line);padding-top:12px"><div><div class="sub">Thu</div><div class="pos" style="font-size:20px;font-weight:800">${money(s.thu)}</div></div><div><div class="sub">Chi</div><div class="neg" style="font-size:20px;font-weight:800">${money(s.chi)}</div></div>
  <div><div class="sub">Cho vay</div><b>${money(s.chovay)}</b></div><div><div class="sub">Đi vay</div><b>${money(s.divay)}</b></div></div></div>
- <div class="row mt"><button class="btn" style="flex:1" onclick="openCmd();toggleMic()">🎙 Nói để ghi</button>${window.claude?`<button class="btn ghost" style="flex:1" onclick="$('#rcpt').click()">🧾 Chụp hoá đơn</button>`:''}<button class="btn ghost" onclick="fTx()">＋</button></div>`;
+ <div class="row mt"><button class="btn" style="flex:1" onclick="openCmd()">🎙 Nói để ghi</button>${window.claude?`<button class="btn ghost" style="flex:1" onclick="$('#rcpt').click()">🧾 Chụp hoá đơn</button>`:''}<button class="btn ghost" onclick="fTx()">＋</button></div>`;
  if(S.goal.target)o+=`<div class="card mt"><div class="row"><b class="sp">🐷 ${esc(S.goal.name)}</b><button class="tag" onclick="fSave()">+ Bỏ ống</button></div><div class="mt">${money(S.goal.saved)} / ${money(S.goal.target)}</div><div class="bar mt"><div style="width:${Math.min(100,S.goal.saved/S.goal.target*100)}%"></div></div></div>`;
  const L=S.tx.filter(t=>t.date>=p.a&&t.date<=p.b).sort((a,b)=>txKey(b)-txKey(a));
  o+=`<h2>Lịch sử nhập (${L.length}) <span class="small">· mới nhất ở trên</span></h2><div class="card list">${L.map(t=>`<div class="it" onclick="fTx(S.tx.find(x=>x.id==='${t.id}'))"><div class="sp"><div>${esc(t.note||t.cat)}</div><div class="small">${catIcon(t.cat)} ${esc(t.cat)} · ${dmy(t.date).slice(0,5)}${t.time?' · '+t.time:''}${t.type!=='chi'&&t.type!=='thu'?' · '+(t.type==='chovay'?'Cho vay':'Đi vay'):''}</div></div><b class="${t.type==='thu'||t.type==='divay'?'pos':'neg'}">${t.type==='thu'||t.type==='divay'?'+':'−'}${Math.round(t.amt).toLocaleString('vi-VN')}</b><button class="x" onclick="event.stopPropagation();delTx('${t.id}')">✕</button></div>`).join('')||'<div class="empty">Chưa có giao dịch</div>'}</div>`;
@@ -564,13 +569,13 @@ fin(){const p=period(UI.finP,UI.finOff),s=sumTx(p.a,p.b),cats=Object.entries(s.c
 people(){const f=UI.pFilter;let L=S.people.filter(p=>f==='Tất cả'||p.type===f);
  L.sort(UI.pSort==='name'?(a,b)=>a.name.localeCompare(b.name,'vi'):(a,b)=>(b.last||'').localeCompare(a.last||''));
  const last=p=>!p.last?'chưa liên lạc':daysTo(p.last)===0?'hôm nay':(-daysTo(p.last))+' ngày trước';
- let o=`<div class="row" style="margin:6px 0 14px"><div class="av" style="width:54px;height:54px;font-size:20px;background:${colorOf(S.me.name)}">${esc(S.me.name.split(' ').pop()[0])}</div><div class="sp"><div class="small">Hồ sơ của tôi</div><b style="font-size:24px" onclick="fMe()">${esc(S.me.name)}</b></div><button class="iconbtn" onclick="openCmd('','person');toggleMic()">＋</button></div>`;
+ let o=`<div class="row" style="margin:6px 0 14px"><div class="av" style="width:54px;height:54px;font-size:20px;background:${colorOf(S.me.name)}">${esc(S.me.name.split(' ').pop()[0])}</div><div class="sp"><div class="small">Hồ sơ của tôi</div><b style="font-size:24px" onclick="fMe()">${esc(S.me.name)}</b></div><button class="iconbtn" onclick="openCmd('','person')">＋</button></div>`;
  o+=`<div class="chips">${['Tất cả'].concat(PTYPES).map(t=>`<button class="chip ${f===t?'on':''}" onclick="UI.pFilter='${t}';render()">${t}</button>`).join('')}</div>`;
  const C=L.filter(p=>p.close);o+=`<h2>Vòng thân thiết (${C.length})</h2><div class="chips">${C.map(p=>`<button class="card" style="min-width:160px;text-align:left" onclick="UI.screen={n:'person',id:'${p.id}'};render()"><div class="row"><div class="sp"><b>${esc(p.name)}</b><div class="small">${esc((p.rel||'').toUpperCase())}</div></div>${avatar(p)}</div><div class="small mt">${last(p)}</div></button>`).join('')||'<div class="small">Bật “Vòng thân thiết” khi thêm người</div>'}</div>`;
  o+=`<div class="row"><h2 class="sp">Nhóm (${S.groups.length})</h2><button class="tag" onclick="fGroup()">+ Mới</button></div><div class="chips">${S.groups.map(g=>{const m=S.people.filter(p=>(p.groups||[]).includes(g));return`<button class="card" style="min-width:150px;text-align:left" onclick="UI.screen={n:'group',g:'${esc(g)}'};render()"><b>${esc(g)}</b><div class="row mt" style="gap:0">${m.slice(0,4).map(p=>avatar(p,'s')).join('')}${m.length>4?'<span class="small">+'+(m.length-4)+'</span>':''}</div></button>`}).join('')||'<div class="small">Chưa có nhóm</div>'}</div>`;
  o+=`<div class="row"><h2 class="sp">Tất cả (${L.length})</h2><button class="tag" onclick="UI.pSort=UI.pSort==='name'?'last':'name';render()">↕ ${UI.pSort==='name'?'Tên':'Liên lạc gần nhất'}</button></div><div class="card list">${L.map(p=>`<div class="it" onclick="UI.screen={n:'person',id:'${p.id}'};render()">${avatar(p)}<div class="sp"><b>${esc(p.name)}</b><div class="small">${esc(p.rel||p.type)} · ${last(p)}</div></div>›</div>`).join('')||'<div class="empty">Chưa có ai</div>'}</div>`;
  return o},
-cal(){const sel=UI.calSel,base=new Date();let o=hdr('Lịch',`<button class="iconbtn" onclick="openCmd('','cal');toggleMic()">＋</button>`);
+cal(){const sel=UI.calSel,base=new Date();let o=hdr('Lịch',`<button class="iconbtn" onclick="openCmd('','cal')">＋</button>`);
  o+=`<div class="seg"><button class="${UI.calMode==='week'?'on':''}" onclick="UI.calMode='week';UI.calOff=0;render()">Tuần</button><button class="${UI.calMode==='month'?'on':''}" onclick="UI.calMode='month';UI.calOff=0;render()">Tháng</button></div>`;
  let days=[],title;
  if(UI.calMode==='month'){const m=new Date(base.getFullYear(),base.getMonth()+UI.calOff,1);title='Tháng '+pad(m.getMonth()+1)+'/'+m.getFullYear();const st=new Date(m);st.setDate(1-((m.getDay()+6)%7));for(let i=0;i<42;i++){const d=new Date(st);d.setDate(st.getDate()+i);days.push({s:ymd(d),o:d.getMonth()!==m.getMonth()})}if(days.slice(35).every(x=>x.o))days=days.slice(0,35)}
@@ -613,7 +618,7 @@ person({id}){const p=S.people.find(x=>x.id===id);if(!p){UI.screen=null;return VI
 group({g}){const m=S.people.filter(p=>(p.groups||[]).includes(g));return back(esc(g),`<button class="iconbtn" onclick="delGroup('${esc(g)}')">🗑</button>`)+`<div class="card list mt">${m.map(p=>`<div class="it" onclick="UI.screen={n:'person',id:'${p.id}'};render()">${avatar(p)}<b class="sp">${esc(p.name)}</b>›</div>`).join('')||'<div class="empty">Thêm người vào nhóm bằng cách sửa thông tin người đó</div>'}</div>`},
 notes(){return back('Ghi chú',`<button class="iconbtn" onclick="fNote()">＋</button>`)+`<div class="card list mt">${S.notes.map(noteRow).join('')||'<div class="empty">Chưa có ghi chú</div>'}</div><div class="swhint">← Vuốt sang trái để xóa</div>`},
 rems(){const L=S.rem.slice().sort((a,b)=>a.at.localeCompare(b.at));const up=L.filter(r=>r.repeat!=='Không'||r.at.slice(0,10)>=today()),past=L.filter(r=>!up.includes(r));
- return back('Nhắc nhở',`<button class="iconbtn" onclick="openCmd('','cal');toggleMic()">＋</button>`)+`<h2>Sắp tới (${up.length})</h2><div class="card list">${up.map(remRow).join('')||'<div class="empty">Chưa có nhắc nhở</div>'}</div>${past.length?`<h2>Đã qua (${past.length})</h2><div class="card list">${past.reverse().map(remRow).join('')}</div>`:''}<div class="swhint">← Vuốt sang trái để xóa</div>`}};
+ return back('Nhắc nhở',`<button class="iconbtn" onclick="openCmd('','cal')">＋</button>`)+`<h2>Sắp tới (${up.length})</h2><div class="card list">${up.map(remRow).join('')||'<div class="empty">Chưa có nhắc nhở</div>'}</div>${past.length?`<h2>Đã qua (${past.length})</h2><div class="card list">${past.reverse().map(remRow).join('')}</div>`:''}<div class="swhint">← Vuốt sang trái để xóa</div>`}};
 UI.hTab='stat';
 const txKey=t=>t.created||Date.parse(t.date+'T'+(t.time||'00:00'))||0;
 const fk=n=>{n=Math.abs(n);return n>=1e6?(Math.round(n/1e5)/10+'').replace('.',',')+'tr':Math.round(n/1e3)+'k'};
@@ -630,8 +635,8 @@ function report(p){const L=S.tx.filter(t=>t.date>=p.a&&t.date<=p.b),C=L.filter(t
  o+=`<h2>Chi theo danh mục</h2><div class="card">${tot?`<div class="row" style="align-items:center"><svg viewBox="0 0 100 100" style="width:150px;flex:none;transform:rotate(-90deg)">${CE.map(([c,v])=>{const l=v/tot*CF,sg=`<circle cx="50" cy="50" r="${R}" fill="none" stroke="${catCol(c)}" stroke-width="13" stroke-dasharray="${l} ${CF-l}" stroke-dashoffset="${-acc}"/>`;acc+=l;return sg}).join('')}<text x="50" y="47" text-anchor="middle" transform="rotate(90 50 50)" font-size="8" fill="#888">Tổng chi</text><text x="50" y="59" text-anchor="middle" transform="rotate(90 50 50)" font-size="11" font-weight="700">${fk(tot)}</text></svg>
   <div class="sp">${CE.slice(0,6).map(([c,v])=>`<div class="row small" style="margin:5px 0;color:#222"><span style="width:12px;height:12px;border-radius:4px;background:${catCol(c)}"></span><span class="sp">${esc(c)}</span>${Math.round(v/tot*100)}%</div>`).join('')}</div></div>
   <div class="mt">${CE.map(([c,v])=>`<div class="row" style="padding:8px 0"><span style="width:14px;height:14px;border-radius:4px;background:${catCol(c)}"></span><span>${catIcon(c)}</span><span class="sp">${esc(c)}</span><span class="sub">${Math.round(v/tot*100)}%</span><b style="min-width:110px;text-align:right">${money(v)}</b></div>`).join('')}</div>`:'<div class="empty">Chưa có khoản chi</div>'}</div>`;
- const tg={};C.forEach(t=>(t.tags||[]).forEach(g=>tg[g]=(tg[g]||0)+t.amt));const TG=Object.entries(tg).sort((a,b)=>b[1]-a[1]);
- if(TG.length)o+=`<h2>Chi theo thẻ</h2><div class="card" style="display:flex;flex-wrap:wrap;gap:8px">${TG.map(([g,v])=>`<span class="chip" style="background:#eef2ef">#${esc(g)} · ${fk(v)}</span>`).join('')}</div>`;
+ const tg={},tc={};C.forEach(t=>{const g=tagKey(t.note)||tagKey(t.cat);tg[g]=(tg[g]||0)+t.amt;tc[g]=(tc[g]||0)+1});const TG=Object.entries(tg).sort((a,b)=>b[1]-a[1]);TAGP=p;
+ if(TG.length)o+=`<h2>Chi theo thẻ <span class="small">· mỗi nội dung một thẻ, bấm để xem chi tiết</span></h2><div class="card" style="display:flex;flex-wrap:wrap;gap:8px">${TG.map(([g,v])=>`<button class="chip" style="background:#eef2ef" onclick="tagSheet('${esc(g)}')">#${esc(g)} · ${fk(v)}${tc[g]>1?' <span style="color:#888">('+tc[g]+' lần)</span>':''}</button>`).join('')}</div>`;
  const top=C.slice().sort((a,b)=>b.amt-a.amt).slice(0,5);
  if(top.length)o+=`<h2>${top.length} khoản chi lớn nhất</h2><div class="card list">${top.map(t=>`<div class="it" style="align-items:flex-start" onclick="fTx(S.tx.find(x=>x.id==='${t.id}'))"><div class="av" style="border-radius:14px;background:#eef2ef;font-size:22px">${catIcon(t.cat)}</div><div class="sp"><b style="font-size:17px">${esc(t.note||t.cat)}</b><div class="small">${esc(t.cat)} · ${dmy(t.date).slice(0,5)}${t.time?' · '+t.time:''}</div>${(t.tags||[]).length?`<div class="row mt" style="gap:6px;flex-wrap:wrap">${t.tags.map(g=>`<span class="chip" style="background:#eef2ef;padding:4px 10px">#${esc(g)}</span>`).join('')}</div>`:''}</div><b class="neg">−${money(t.amt)}</b></div>`).join('')}</div>`;
  if(UI.finP==='month'){const W={};for(let d=p.a;d<=p.b;d=addD(d,1)){const w=isoWeek(d);W[w]=W[w]||{a:d,b:d,v:0};W[w].b=d;W[w].v+=(byD[d]||{chi:0}).chi}const mw=Math.max(1,...Object.values(W).map(x=>x.v));
@@ -650,6 +655,9 @@ function swDel(del){const[coll,id]=del.split(':');const i=S[coll].findIndex(x=>x
  toast(coll==='rem'?'Đã xóa nhắc nhở':coll==='notes'?'Đã xóa ghi chú':'Đã xóa',()=>S[coll].splice(i,0,o))}
 const noteRow=n=>swipe(`<div class="it"><div class="sp"><div>${esc(n.text)}</div><div class="small">${dmy(ymd(new Date(n.at)))} ${new Date(n.at).toTimeString().slice(0,5)}</div></div></div>`,'notes:'+n.id,'','','',`fNote(S.notes.find(x=>x.id==='${n.id}'))`);
 const remRow=r=>swipe(`<div class="it"><span style="font-size:20px">🔔</span><div class="sp"><b>${esc(r.title)}</b><div class="small">${dmy(r.at)} ${r.at.slice(11,16)}${r.repeat!=='Không'?' · '+r.repeat:''}</div></div></div>`,'rem:'+r.id,'','','',`fRem(S.rem.find(x=>x.id==='${r.id}'))`);
+let TAGP=null;
+function tagSheet(g){const p=TAGP||period('month',0);const L=S.tx.filter(t=>t.type==='chi'&&t.date>=p.a&&t.date<=p.b&&(tagKey(t.note)||tagKey(t.cat))===g).sort((a,b)=>b.date.localeCompare(a.date));const sum=L.reduce((a,t)=>a+t.amt,0);
+ openSheet(`<div class="sh-h"><h3>#${esc(g)}</h3><button class="x" onclick="closeSheet()">✕</button></div><div class="card"><div class="sub">${p.label} · ${L.length} lần chi</div><div class="big neg">${money(sum)}</div>${L.length?`<div class="small">Trung bình ${money(sum/L.length)}/lần</div>`:''}</div><div class="card list mt">${L.map(t=>`<div class="it"><div class="sp">${esc(t.note)}<div class="small">${catIcon(t.cat)} ${esc(t.cat)} · ${dmy(t.date).slice(0,5)}${t.time?' '+t.time:''}</div></div><b class="neg">−${money(t.amt)}</b></div>`).join('')}</div>`)}
 function subRow(s,up){const n=subNext(s);return`<div class="it" onclick="fSub(S.subs.find(x=>x.id==='${s.id}'))"><div class="av" style="border-radius:14px;background:${colorOf(s.name)}">${esc(s.name[0]||'?').toUpperCase()}</div><div class="sp"><b>${esc(s.name)}</b><div class="small">${esc(s.plan||s.cat)} · ${s.cycle==='y'?'Hàng năm':'Hàng tháng'}</div></div><div style="text-align:right"><b>${money(s.amt)}</b><div class="small" style="color:var(--blue)">${daysTo(n)?'Gia hạn sau '+daysTo(n)+' ngày':'Gia hạn hôm nay'}</div></div></div>`}
 function habPlus(id){const h=S.habits.find(x=>x.id===id),d=UI.hDay,old=h.log[d]||0;h.log[d]=h.kind==='check'?(old?0:1):old+1;save();render();toast(h.name+': '+h.log[d]+'/'+h.target,()=>{h.log[d]=old})}
 function habUndo(id){const h=S.habits.find(x=>x.id===id),d=UI.hDay,old=h.log[d]||0;h.log[d]=Math.max(0,old-1);if(h.kind==='check')h.log[d]=0;save();render()}
