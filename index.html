@@ -23,7 +23,10 @@ h1{font-size:34px;font-weight:800;letter-spacing:-.5px;margin:6px 0 14px}
 h2{font-size:20px;font-weight:700;margin:22px 0 10px}
 .row{display:flex;align-items:center;gap:10px}.sp{flex:1}
 .card{background:var(--card);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:var(--r);padding:16px;box-shadow:0 6px 24px rgba(80,60,120,.08);border:1px solid rgba(255,255,255,.7)}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+html,body{overflow-x:hidden;max-width:100%}#sheet{overflow-x:hidden}
+.ab .row{flex-wrap:wrap}.ab .btn{padding:10px 14px;font-size:14px;white-space:nowrap}.ab .btn[style*="flex:1"]{flex:1 1 auto}
+.card{min-width:0}.hb b{overflow-wrap:anywhere}
 .mt{margin-top:12px}.sub{color:var(--sub);font-size:14px}.small{font-size:12px;color:var(--sub)}
 .pill{display:flex;align-items:center;gap:10px;background:rgba(240,240,246,.9);border-radius:999px;padding:10px 14px;margin-top:10px;font-size:15px;width:100%;text-align:left}
 .pill i{font-style:normal;width:26px;height:26px;border-radius:50%;background:#fff;display:grid;place-items:center;color:var(--blue);font-size:14px}
@@ -55,7 +58,7 @@ h2{font-size:20px;font-weight:700;margin:22px 0 10px}
 #tabs button{flex:1;display:flex;flex-direction:column;align-items:center;font-size:11px;padding:6px 0;border-radius:22px;color:#666}
 #tabs button b{font-size:20px;font-weight:400;line-height:1.2}
 #tabs button.on{background:#e8effd;color:var(--blue);font-weight:600}
-#fab{position:fixed;right:max(18px,calc(50% - 242px));bottom:calc(env(safe-area-inset-bottom) + 92px);width:58px;height:58px;border-radius:50%;background:var(--blue);color:#fff;font-size:24px;box-shadow:0 8px 20px rgba(22,104,227,.4);z-index:21}
+#fab{display:grid;place-items:center;padding:0;position:fixed;right:max(18px,calc(50% - 242px));bottom:calc(env(safe-area-inset-bottom) + 92px);width:58px;height:58px;border-radius:50%;background:var(--blue);color:#fff;font-size:24px;box-shadow:0 8px 20px rgba(22,104,227,.4);z-index:21}
 /* sheet */
 #mask{position:fixed;inset:0;background:rgba(20,20,40,.25);z-index:40;display:none}
 #sheet{position:fixed;left:50%;transform:translate(-50%,105%);bottom:0;width:min(520px,100%);max-height:92vh;overflow:auto;background:linear-gradient(170deg,#fff7f3,#f6eefc 55%,#e8f2fd);border-radius:26px 26px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 18px);z-index:41;transition:transform .28s ease}
@@ -113,7 +116,7 @@ h2{font-size:20px;font-weight:700;margin:22px 0 10px}
 </head>
 <body>
 <div id="app"></div>
-<button id="fab" onclick="openCmd()" style="font-size:34px;font-weight:300;line-height:1">＋</button>
+<button id="fab" onclick="openCmd()" aria-label="Thêm"><svg width="26" height="26" viewBox="0 0 26 26" style="display:block;margin:auto"><path d="M13 3v20M3 13h20" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></button>
 <nav id="tabs"></nav>
 <div id="mask" onclick="closeSheet()"></div>
 <div id="sheet"></div>
