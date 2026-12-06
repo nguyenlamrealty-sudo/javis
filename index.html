@@ -77,7 +77,8 @@ html,body{overflow-x:hidden;max-width:100%}#sheet{overflow-x:hidden}
 .ac .u{font-size:11px;font-weight:700;color:#777;letter-spacing:.5px;padding:4px 6px;border-radius:8px;background:#f2f2f6}
 .ac.undone{opacity:.4;text-decoration:line-through}
 .cbox{background:#f7f8fb;border-radius:14px;padding:10px 12px;margin-top:8px}
-#micb{display:block;width:100%;margin-top:10px;padding:14px;border-radius:26px;background:#fff;border:1.5px solid #cfdcf6;color:var(--blue);font-weight:700;font-size:16px}#micb.on{background:#e5484d;border-color:#e5484d;color:#fff;animation:pulse 1s infinite}
+#reb{flex:none;padding:14px 14px;border-radius:26px;background:#fff;border:1.5px solid #f3c9c9;color:#d23b3b;font-weight:700;font-size:15px;white-space:nowrap}
+#micb{display:block;flex:1;min-width:0;margin-top:0;padding:14px;border-radius:26px;background:#fff;border:1.5px solid #cfdcf6;color:var(--blue);font-weight:700;font-size:16px}#micb.on{background:#e5484d;border-color:#e5484d;color:#fff;animation:pulse 1s infinite}
 #cmdbar{display:flex;gap:8px;align-items:flex-end;margin-top:10px}
 #cmd{flex:1;border:1px solid #e3e3ea;background:#fff;border-radius:22px;padding:12px 14px;font-size:16px;resize:none;max-height:120px}
 .circ{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:20px;flex:none}
@@ -185,7 +186,7 @@ let micBase='';
  DICT.onFinal(({text})=>{if(micMute)return;micBase=(micBase+' '+text).trim();const c=$('#cmd');if(c)c.value=micBase});
  DICT.onState(({state,reason})=>{const was=listening;listening=state==='listening';micUI(listening);if(listening)micMsg('🔴 Đang ghi âm… nói xong bấm nút đỏ để dừng, kiểm tra chữ rồi bấm ➤ để gửi.')})}}}catch(e){DICT=null}})();
 (async()=>{try{if(window.claude&&claude.use)SAMPLE=await claude.use('sample')}catch(e){}})();
-const APP_VER='20261206025746';
+const APP_VER='20261206031109';
 const OLD_TX=[{"id": "tmwhkf9ns59ku", "type": "chi", "amt": 16000, "cat": "Ăn uống", "note": "Cafe", "date": "2026-11-15", "time": "15:21", "tags": ["cafe"]}, {"id": "tmwhly2j9xldw", "type": "chi", "amt": 38000, "cat": "Ăn uống", "note": "Cơm cuộn", "date": "2026-11-15", "time": "16:03", "tags": ["cơm"]}, {"id": "tmwhp9qt5ifto", "type": "chi", "amt": 90000, "cat": "Khác", "note": "Cắt tóc", "date": "2026-11-15", "time": "17:36", "tags": []}, {"id": "tmwilwxkgycox", "type": "chi", "amt": 17000, "cat": "Ăn uống", "note": "Cà phê", "date": "2026-11-16", "time": "08:50", "tags": ["cà-phê"]}, {"id": "tmwityudha211", "type": "chi", "amt": 40000, "cat": "Ăn uống", "note": "Cơm trưa", "date": "2026-11-16", "time": "12:36", "tags": ["cơm", "bữa-trưa"]}, {"id": "tmwj5k9qte5cv", "type": "chi", "amt": 32000, "cat": "Khác", "note": "Vịt lộn", "date": "2026-11-16", "time": "18:00", "tags": []}, {"id": "tmwj5o4vgnh5h", "type": "chi", "amt": 80000, "cat": "Đi lại", "note": "Đổ xăng", "date": "2026-11-16", "time": "18:03", "tags": ["đổ-xăng"]}, {"id": "tmwk212vwrul3", "type": "chi", "amt": 250000, "cat": "Khác", "note": "Kích bình", "date": "2026-11-17", "time": "09:09", "tags": []}, {"id": "tmwk21a7n690g", "type": "chi", "amt": 16000, "cat": "Ăn uống", "note": "Cafe", "date": "2026-11-17", "time": "09:09", "tags": ["cafe"]}, {"id": "tmwk2fjxlqvsn", "type": "chi", "amt": 500000, "cat": "Đi lại", "note": "Đổ xăng", "date": "2026-11-17", "time": "09:20", "tags": ["đổ-xăng"]}, {"id": "tmwk7fuml470y", "type": "chi", "amt": 6000, "cat": "Khác", "note": "Photo giấy tờ", "date": "2026-11-17", "time": "11:41", "tags": []}, {"id": "tmwk8m1b2289c", "type": "chi", "amt": 40000, "cat": "Ăn uống", "note": "Ăn trưa bún bò", "date": "2026-11-17", "time": "12:13", "tags": ["ăn-trưa", "bữa-trưa"]}, {"id": "tmwk8unzvwwj9", "type": "chi", "amt": 35000, "cat": "Ăn uống", "note": "Cafe trưa", "date": "2026-11-17", "time": "12:20", "tags": ["cafe", "bữa-trưa"]}];
 function importTx(list){let n=0;(list||[]).forEach(t=>{const id=t.id||uid();if(S.tx.some(x=>x.id===id))return;const amt=+(t.amt??t.amount)||0;if(!amt)return;S.tx.push({id,type:['chi','thu','chovay','divay'].includes(t.type)?t.type:'chi',amt,cat:t.cat||'Khác',note:t.note||t.raw||'',date:(t.date||today()).slice(0,10),time:t.time||'',tags:t.tags||mkTags(t.note),created:t.created||0});n++});return n}
 function migrate2(){if(S.imp2)return;S.tx.forEach(t=>{const o=OLD_TX.find(x=>x.id===t.id);if(o){t.time=t.time||o.time;t.tags=t.tags||o.tags}if(t.type==='chi')t.cat=catOf(t.cat,t.note);if(!t.tags)t.tags=mkTags(t.note)});S.imp2=1;save()}
@@ -281,7 +282,7 @@ function openCmd(prefill='',mode=null){CMD_MODE=mode;const M=MODES[mode];
  openSheet(`<div class="sh-h"><h3>${M?M.t:'✦ Javis AI'}</h3><button class="chip" onclick="${M?M.f:'manualMenu()'}">✍️ Nhập tay</button><button class="x" onclick="closeSheet()">✕</button></div>
  <div id="log"></div>
  <div class="small" id="hint" style="margin:6px 4px 0">${M?M.h:'Bấm <b>🎙 Ghi âm</b> rồi nói, hoặc gõ vào ô bên dưới. Ví dụ: “cà phê 45k, grab 120k” · “nhắc tôi gọi mẹ 8 giờ tối chủ nhật” · “ghi chú: …”'}</div>
- <button id="micb" onclick="toggleMic()">🎙 Bấm để ghi âm</button>
+ <div class="row" style="gap:8px;margin-top:10px"><button id="micb" onclick="toggleMic()">🎙 Bấm để ghi âm</button><button id="reb" onclick="reRecord()">🔁 Ghi âm lại</button></div>
  <div id="cmdbar"><button class="circ w" title="Xóa" onclick="$('#cmd').value='';$('#cmd').focus()">🗑</button>
  <textarea id="cmd" rows="1" placeholder="Hoặc nhập tay tại đây…">${esc(prefill)}</textarea>
  <button class="circ b" onclick="sendCmd()">➤</button></div>`);
@@ -289,6 +290,9 @@ function openCmd(prefill='',mode=null){CMD_MODE=mode;const M=MODES[mode];
  c.addEventListener('input',()=>{c.style.height='auto';c.style.height=c.scrollHeight+'px'})}
 let REC=null;
 function micUI(on){const b=$('#micb');if(!b)return;b.classList.toggle('on',!!on);b.innerHTML=on?'⏹ Đang ghi âm… bấm để dừng':'🎙 Bấm để ghi âm'}
+function reRecord(){const c=$('#cmd');if(!c)return;c.value='';c.style.height='auto';micBase='';
+ if(listening){micMsg('🔁 Đã xóa, cứ nói lại – Javis đang nghe…');return}
+ toggleMic()}
 function micMsg(m){const h=$('#hint');if(h)h.innerHTML=m}
 function webSpeech(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return false;const c=$('#cmd');
  try{REC=new SR();REC.lang='vi-VN';REC.interimResults=true;REC.continuous=false;micBase=c.value.trim();
