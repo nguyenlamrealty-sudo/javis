@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta http-equiv="Cache-Control" content="no-cache">
 <meta name="theme-color" content="#fdf3f0">
 <title>Javis</title>
 <link rel="manifest" href="manifest.json">
@@ -184,6 +185,7 @@ let micBase='';
  DICT.onFinal(({text})=>{if(micMute)return;micBase=(micBase+' '+text).trim();const c=$('#cmd');if(c)c.value=micBase});
  DICT.onState(({state,reason})=>{const was=listening;listening=state==='listening';micUI(listening);if(listening)micMsg('🔴 Đang ghi âm… nói xong bấm nút đỏ để dừng, kiểm tra chữ rồi bấm ➤ để gửi.')})}}}catch(e){DICT=null}})();
 (async()=>{try{if(window.claude&&claude.use)SAMPLE=await claude.use('sample')}catch(e){}})();
+const APP_VER='20261206025746';
 const OLD_TX=[{"id": "tmwhkf9ns59ku", "type": "chi", "amt": 16000, "cat": "Ăn uống", "note": "Cafe", "date": "2026-11-15", "time": "15:21", "tags": ["cafe"]}, {"id": "tmwhly2j9xldw", "type": "chi", "amt": 38000, "cat": "Ăn uống", "note": "Cơm cuộn", "date": "2026-11-15", "time": "16:03", "tags": ["cơm"]}, {"id": "tmwhp9qt5ifto", "type": "chi", "amt": 90000, "cat": "Khác", "note": "Cắt tóc", "date": "2026-11-15", "time": "17:36", "tags": []}, {"id": "tmwilwxkgycox", "type": "chi", "amt": 17000, "cat": "Ăn uống", "note": "Cà phê", "date": "2026-11-16", "time": "08:50", "tags": ["cà-phê"]}, {"id": "tmwityudha211", "type": "chi", "amt": 40000, "cat": "Ăn uống", "note": "Cơm trưa", "date": "2026-11-16", "time": "12:36", "tags": ["cơm", "bữa-trưa"]}, {"id": "tmwj5k9qte5cv", "type": "chi", "amt": 32000, "cat": "Khác", "note": "Vịt lộn", "date": "2026-11-16", "time": "18:00", "tags": []}, {"id": "tmwj5o4vgnh5h", "type": "chi", "amt": 80000, "cat": "Đi lại", "note": "Đổ xăng", "date": "2026-11-16", "time": "18:03", "tags": ["đổ-xăng"]}, {"id": "tmwk212vwrul3", "type": "chi", "amt": 250000, "cat": "Khác", "note": "Kích bình", "date": "2026-11-17", "time": "09:09", "tags": []}, {"id": "tmwk21a7n690g", "type": "chi", "amt": 16000, "cat": "Ăn uống", "note": "Cafe", "date": "2026-11-17", "time": "09:09", "tags": ["cafe"]}, {"id": "tmwk2fjxlqvsn", "type": "chi", "amt": 500000, "cat": "Đi lại", "note": "Đổ xăng", "date": "2026-11-17", "time": "09:20", "tags": ["đổ-xăng"]}, {"id": "tmwk7fuml470y", "type": "chi", "amt": 6000, "cat": "Khác", "note": "Photo giấy tờ", "date": "2026-11-17", "time": "11:41", "tags": []}, {"id": "tmwk8m1b2289c", "type": "chi", "amt": 40000, "cat": "Ăn uống", "note": "Ăn trưa bún bò", "date": "2026-11-17", "time": "12:13", "tags": ["ăn-trưa", "bữa-trưa"]}, {"id": "tmwk8unzvwwj9", "type": "chi", "amt": 35000, "cat": "Ăn uống", "note": "Cafe trưa", "date": "2026-11-17", "time": "12:20", "tags": ["cafe", "bữa-trưa"]}];
 function importTx(list){let n=0;(list||[]).forEach(t=>{const id=t.id||uid();if(S.tx.some(x=>x.id===id))return;const amt=+(t.amt??t.amount)||0;if(!amt)return;S.tx.push({id,type:['chi','thu','chovay','divay'].includes(t.type)?t.type:'chi',amt,cat:t.cat||'Khác',note:t.note||t.raw||'',date:(t.date||today()).slice(0,10),time:t.time||'',tags:t.tags||mkTags(t.note),created:t.created||0});n++});return n}
 function migrate2(){if(S.imp2)return;S.tx.forEach(t=>{const o=OLD_TX.find(x=>x.id===t.id);if(o){t.time=t.time||o.time;t.tags=t.tags||o.tags}if(t.type==='chi')t.cat=catOf(t.cat,t.note);if(!t.tags)t.tags=mkTags(t.note)});S.imp2=1;save()}
@@ -699,6 +701,8 @@ function homeGrid(){const K=[['ai','Thẻ Javis AI'],['rem','Nhắc nhở'],['ha
  openSheet(`<div class="sh-h"><h3>Cài đặt</h3><button class="x" onclick="closeSheet()">✕</button></div><div class="card list">${K.map(k=>`<div class="it"><span class="sp">${k[1]}</span><button class="sw ${S.home[k[0]]?'on':''}" onclick="S.home['${k[0]}']=S.home['${k[0]}']?0:1;this.classList.toggle('on');save();render()"></button></div>`).join('')}</div>${dataSection()}`)}
 migrate();initCloud().then(()=>{S.imp2=S.imp2&&!S.tx.some(t=>t.type==='chi'&&(t.cat==='Khác'||!t.tags));migrate()});
 render();
+(function(){const chk=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j.v&&j.v!==APP_VER&&!document.getElementById('updbar')){const b=document.createElement('div');b.id='updbar';b.className='toast';b.style.top='auto';b.style.bottom='calc(env(safe-area-inset-bottom) + 96px)';b.innerHTML='<span>✨ Có bản Javis mới</span>';const u=document.createElement('button');u.textContent='Cập nhật';u.onclick=()=>{save();location.replace(location.pathname+'?u='+j.v)};b.appendChild(u);document.body.appendChild(b)}}).catch(()=>{});
+chk();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()})})();
 </script>
 </body>
 </html>
